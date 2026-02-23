@@ -22,17 +22,36 @@ export function MessageInput({ conversationId }: { conversationId: Id<"conversat
 
     const handleSubmit = async (e?: React.FormEvent) => {
         e?.preventDefault();
-        if (!content.trim()) return;
+        const messageContent = content.trim();
+        if (!messageContent) return;
 
         try {
             setContent("");
-            await sendMessage({
+            await sendMessage.withOptimisticUpdate((localStore) => {
+                const existingMessages = localStore.getQuery(api.messages.list, { conversationId });
+                if (existingMessages !== undefined && me) {
+                    const optimisticMessage = {
+                        _id: `temp-${Date.now()}` as Id<"messages">,
+                        _creationTime: Date.now(),
+                        conversationId,
+                        senderId: me._id,
+                        content: messageContent,
+                        type: "text",
+                        isDeleted: false,
+                        sender: me,
+                        reactions: [],
+                    };
+                    localStore.setQuery(api.messages.list, { conversationId }, [...existingMessages, optimisticMessage]);
+                }
+            })({
                 conversationId,
-                content: content.trim(),
+                content: messageContent,
                 type: "text",
             });
         } catch (error) {
             console.error("Failed to send message:", error);
+            // Optionally restore content on error
+            setContent(messageContent);
         }
     };
 

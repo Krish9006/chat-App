@@ -13,7 +13,7 @@ export function PresenceTracker() {
 
         const interval = setInterval(() => {
             updatePresence({ userId: me._id });
-        }, 30000); // Pulse every 30 seconds
+        }, 10000); // Pulse every 10 seconds
 
         updatePresence({ userId: me._id });
 

@@ -24,7 +24,7 @@ export const updatePresence = mutation({
 
 export const getOnlineUsers = query({
     handler: async (ctx) => {
-        const threshold = Date.now() - 60000; // 1 minute
+        const threshold = Date.now() - 30000; // 30 seconds
         const presences = await ctx.db
             .query("presence")
             .filter((q) => q.gt(q.field("updatedAt"), threshold))

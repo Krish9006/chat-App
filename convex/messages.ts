@@ -47,9 +47,17 @@ export const list = query({
             )
             .collect();
 
+        // Optimize: Fetch all participants once instead of per message
+        const conversation = await ctx.db.get(args.conversationId);
+        if (!conversation) return [];
+
+        const participants = await Promise.all(
+            conversation.participants.map(async (id) => await ctx.db.get(id))
+        );
+        const participantMap = new Map(participants.filter(p => p !== null).map(p => [p!._id, p]));
+
         return await Promise.all(
             messages.map(async (message) => {
-                const sender = await ctx.db.get(message.senderId);
                 const reactions = await ctx.db
                     .query("reactions")
                     .withIndex("by_message", (q) => q.eq("messageId", message._id))
@@ -57,7 +65,7 @@ export const list = query({
 
                 return {
                     ...message,
-                    sender,
+                    sender: participantMap.get(message.senderId),
                     reactions,
                 };
             })
