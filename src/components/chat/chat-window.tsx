@@ -11,6 +11,7 @@ import { Loader2, ArrowLeft, Users } from "lucide-react";
 import { useEffect } from "react";
 import { ChatWindowSkeleton } from "./chat-skeleton";
 import { cn } from "@/lib/utils";
+import { useRef } from "react";
 
 interface ChatWindowProps {
     conversationId: Id<"conversations">;
@@ -18,6 +19,7 @@ interface ChatWindowProps {
 }
 
 export function ChatWindow({ conversationId, onBack }: ChatWindowProps) {
+    const scrollRef = useRef<HTMLDivElement>(null);
     const conversation = useQuery(api.conversations.getConversations)?.find(c => c._id === conversationId);
     const messages = useQuery(api.messages.list, { conversationId });
     const onlineUsers = useQuery(api.presence.getOnlineUsers);
@@ -28,6 +30,12 @@ export function ChatWindow({ conversationId, onBack }: ChatWindowProps) {
         markRead({ conversationId });
     }, [conversationId, messages, markRead]);
 
+    useEffect(() => {
+        if (scrollRef.current) {
+            scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+        }
+    }, [messages]);
+
     if (conversation === undefined || messages === undefined) {
         return <ChatWindowSkeleton />;
     }
@@ -36,8 +44,8 @@ export function ChatWindow({ conversationId, onBack }: ChatWindowProps) {
     const isTyping = typingUsers && typingUsers.length > 0 && typingUsers.some(u => u?._id === conversation.otherUser?._id);
 
     return (
-        <div className="flex-1 flex flex-col h-full bg-zinc-950">
-            <header className="h-16 border-b border-zinc-800 flex items-center px-4 lg:px-6 justify-between bg-zinc-900/50 backdrop-blur-md sticky top-0 z-10">
+        <div className="flex-1 flex flex-col h-screen bg-zinc-950 overflow-hidden">
+            <header className="h-16 border-b border-zinc-800 flex items-center px-4 lg:px-6 justify-between bg-zinc-900/50 backdrop-blur-md shrink-0 z-10">
                 <div className="flex items-center gap-2 lg:gap-3">
                     {onBack && (
                         <button
@@ -69,21 +77,25 @@ export function ChatWindow({ conversationId, onBack }: ChatWindowProps) {
                 </div>
             </header>
 
-            <ScrollArea className="flex-1 p-6">
-                <MessageList messages={messages} />
-                {isTyping && (
-                    <div className="flex items-center gap-2 mt-4 animate-pulse">
-                        <div className="flex gap-1">
-                            <span className="w-1.5 h-1.5 bg-zinc-500 rounded-full animate-bounce [animation-delay:-0.3s]" />
-                            <span className="w-1.5 h-1.5 bg-zinc-500 rounded-full animate-bounce [animation-delay:-0.15s]" />
-                            <span className="w-1.5 h-1.5 bg-zinc-500 rounded-full animate-bounce" />
+            <div className="flex-1 relative overflow-hidden flex flex-col min-h-0">
+                <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 lg:px-6 scroll-smooth">
+                    <MessageList messages={messages} />
+                    {isTyping && (
+                        <div className="flex items-center gap-2 py-4 animate-pulse shrink-0">
+                            <div className="flex gap-1">
+                                <span className="w-1.5 h-1.5 bg-zinc-500 rounded-full animate-bounce [animation-delay:-0.3s]" />
+                                <span className="w-1.5 h-1.5 bg-zinc-500 rounded-full animate-bounce [animation-delay:-0.15s]" />
+                                <span className="w-1.5 h-1.5 bg-zinc-500 rounded-full animate-bounce" />
+                            </div>
+                            <span className="text-xs text-zinc-500 italic">{conversation.otherUser?.name} is typing...</span>
                         </div>
-                        <span className="text-xs text-zinc-500 italic">{conversation.otherUser?.name} is typing...</span>
-                    </div>
-                )}
-            </ScrollArea>
+                    )}
+                </div>
+            </div>
 
-            <MessageInput conversationId={conversationId} />
+            <div className="shrink-0">
+                <MessageInput conversationId={conversationId} />
+            </div>
         </div>
     );
 }
